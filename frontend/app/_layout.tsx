@@ -1,10 +1,12 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { AuthProvider } from '../src/context/AuthContext';
+import { LocationProvider } from '../src/context/LocationContext';
 
 export default function RootLayout() {
   return (
     <AuthProvider>
+      <LocationProvider>
       <StatusBar style="light" />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#0F0F0F' } }}>
         <Stack.Screen name="index" />
