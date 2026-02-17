@@ -18,6 +18,7 @@ export default function RootLayout() {
         <Stack.Screen name="sos" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="ai-assistant" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
       </Stack>
+      </LocationProvider>
     </AuthProvider>
   );
 }
