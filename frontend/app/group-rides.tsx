@@ -18,6 +18,7 @@ const DIFFICULTIES = [
 export default function GroupRidesScreen() {
   const router = useRouter();
   const { user } = useAuth();
+  const { location, getCurrentLocation } = useLocation();
   const [rides, setRides] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -40,10 +41,20 @@ export default function GroupRidesScreen() {
   const createRide = async () => {
     if (!form.title) return;
     try {
+      // Get real GPS for ride start location
+      let startLat = 0, startLng = 0;
+      if (location) {
+        startLat = location.latitude;
+        startLng = location.longitude;
+      } else {
+        const loc = await getCurrentLocation();
+        if (loc) { startLat = loc.latitude; startLng = loc.longitude; }
+      }
+
       await api.createGroupRide({
         ...form,
-        start_lat: 40.7128 + (Math.random() - 0.5) * 0.05,
-        start_lng: -74.0060 + (Math.random() - 0.5) * 0.05,
+        start_lat: startLat,
+        start_lng: startLng,
         start_time: new Date(Date.now() + 86400000).toISOString(),
         max_riders: parseInt(form.max_riders) || 8,
       });
