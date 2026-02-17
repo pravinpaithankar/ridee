@@ -16,6 +16,7 @@ const HAZARD_TYPES = [
 ];
 
 export default function MapScreen() {
+  const { location, getCurrentLocation, hasPermission, requestPermission } = useLocation();
   const [hazards, setHazards] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -26,25 +27,51 @@ export default function MapScreen() {
 
   const fetchHazards = async () => {
     try {
-      const res = await api.getHazards();
-      setHazards(res);
+      // Fetch hazards near current location if available
+      if (location) {
+        const res = await api.getHazards(location.latitude, location.longitude);
+        setHazards(res);
+      } else {
+        const res = await api.getHazards();
+        setHazards(res);
+      }
     } catch (e) { console.log(e); }
     finally { setLoading(false); }
   };
 
   useEffect(() => { fetchHazards(); }, []);
+  // Re-fetch when location becomes available
+  useEffect(() => { if (location && !loading) fetchHazards(); }, [location?.latitude]);
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
+    await getCurrentLocation();
     await fetchHazards();
     setRefreshing(false);
-  }, []);
+  }, [location]);
 
   const submitHazard = async () => {
     try {
+      // Get real GPS location for the hazard
+      let lat: number, lng: number;
+      if (location) {
+        lat = location.latitude;
+        lng = location.longitude;
+      } else {
+        // Try to get current location
+        const loc = await getCurrentLocation();
+        if (loc) {
+          lat = loc.latitude;
+          lng = loc.longitude;
+        } else {
+          Alert.alert('Location Required', 'Could not get your location. Please enable GPS to report a hazard at your current position.');
+          return;
+        }
+      }
+
       await api.reportHazard({
-        lat: 40.7128 + (Math.random() - 0.5) * 0.05,
-        lng: -74.0060 + (Math.random() - 0.5) * 0.05,
+        lat,
+        lng,
         hazard_type: reportType,
         severity: reportSeverity,
         description: reportDesc,
