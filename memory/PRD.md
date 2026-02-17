@@ -8,6 +8,7 @@ Ridee is a comprehensive motorcycle riding platform that combines real-time HUD 
 - **Backend**: FastAPI (Python) with JWT authentication
 - **Database**: MongoDB with geospatial indexes (2dsphere) for hazard mapping
 - **AI**: OpenAI GPT-5.2 via emergentintegrations library (Emergent LLM key)
+- **GPS**: expo-location with real-time tracking, Haversine distance (client + server-side)
 
 ## Features Implemented
 
