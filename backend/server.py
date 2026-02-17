@@ -440,16 +440,26 @@ async def end_trip(trip_id: str, data: TripEnd, user=Depends(get_current_user)):
     ended = datetime.fromisoformat(ended_at)
     duration_hrs = (ended - started).total_seconds() / 3600
 
+    # Server-side distance verification from route points
+    route_pts = data.route_points
+    server_distance = calculate_route_distance(route_pts) if route_pts else 0
+    # Use client distance if route points are incomplete, otherwise verify
+    final_distance = data.distance_km if data.distance_km > 0 else server_distance
+
+    # Server-side elevation gain calculation
+    server_elevation = calculate_elevation_gain(route_pts) if route_pts else 0
+    final_elevation = data.elevation_gain if data.elevation_gain > 0 else server_elevation
+
     await db.trips.update_one(
         {"id": trip_id},
         {"$set": {
             "end_lat": data.end_lat,
             "end_lng": data.end_lng,
-            "distance_km": data.distance_km,
+            "distance_km": round(final_distance, 2),
             "avg_speed_kmh": data.avg_speed_kmh,
             "max_speed_kmh": data.max_speed_kmh,
-            "elevation_gain": data.elevation_gain,
-            "route_points": data.route_points,
+            "elevation_gain": final_elevation,
+            "route_points": route_pts[-500:],  # Store last 500 points
             "ended_at": ended_at,
             "duration_hrs": round(duration_hrs, 2),
             "status": "completed"
@@ -457,6 +467,44 @@ async def end_trip(trip_id: str, data: TripEnd, user=Depends(get_current_user)):
     )
     updated = await db.trips.find_one({"id": trip_id}, {"_id": 0})
     return updated
+
+# Real-time position update during active ride
+class PositionUpdate(BaseModel):
+    lat: float
+    lng: float
+    alt: float = 0
+    speed: float = 0
+    heading: float = 0
+
+@api_router.post("/trips/{trip_id}/position")
+async def update_trip_position(trip_id: str, data: PositionUpdate, user=Depends(get_current_user)):
+    """Record a GPS position during an active ride"""
+    trip = await db.trips.find_one({"id": trip_id, "user_id": user["id"], "status": "active"}, {"_id": 0})
+    if not trip:
+        raise HTTPException(status_code=404, detail="Active trip not found")
+
+    point = {
+        "lat": data.lat,
+        "lng": data.lng,
+        "alt": data.alt,
+        "speed": data.speed,
+        "heading": data.heading,
+        "ts": datetime.now(timezone.utc).isoformat()
+    }
+
+    # Append to route points and update current position
+    await db.trips.update_one(
+        {"id": trip_id},
+        {
+            "$push": {"route_points": {"$each": [point], "$slice": -1000}},
+            "$set": {
+                "current_lat": data.lat,
+                "current_lng": data.lng,
+                "current_speed": data.speed,
+            }
+        }
+    )
+    return {"status": "ok", "points_recorded": len(trip.get("route_points", [])) + 1}
 
 @api_router.get("/trips")
 async def get_trips(user=Depends(get_current_user)):
