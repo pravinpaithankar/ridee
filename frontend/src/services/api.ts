@@ -66,6 +66,9 @@ class ApiService {
   endTrip(tripId: string, data: any) {
     return this.request(`/trips/${tripId}/end`, { method: 'POST', body: JSON.stringify(data) });
   }
+  updateTripPosition(tripId: string, data: { lat: number; lng: number; alt?: number; speed?: number; heading?: number }) {
+    return this.request(`/trips/${tripId}/position`, { method: 'POST', body: JSON.stringify(data) });
+  }
 
   // Hazards
   getHazards(lat?: number, lng?: number) {
