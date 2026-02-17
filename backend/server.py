@@ -227,6 +227,39 @@ def calculate_rider_similarity(user_a: dict, user_b: dict) -> float:
     euclidean_dist = math.sqrt(sum_sq)
     return 1 / (1 + euclidean_dist)
 
+def haversine_distance(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    """Calculate distance between two GPS points in km using Haversine formula"""
+    R = 6371  # Earth radius in km
+    dlat = math.radians(lat2 - lat1)
+    dlon = math.radians(lon2 - lon1)
+    a = (math.sin(dlat / 2) ** 2 +
+         math.cos(math.radians(lat1)) * math.cos(math.radians(lat2)) *
+         math.sin(dlon / 2) ** 2)
+    c = 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
+    return R * c
+
+def calculate_route_distance(route_points: list) -> float:
+    """Calculate total distance from a list of route points"""
+    total = 0.0
+    for i in range(1, len(route_points)):
+        prev = route_points[i - 1]
+        curr = route_points[i]
+        d = haversine_distance(prev.get('lat', 0), prev.get('lng', 0),
+                               curr.get('lat', 0), curr.get('lng', 0))
+        if d > 0.003:  # Filter GPS noise (< 3m)
+            total += d
+    return total
+
+def calculate_elevation_gain(route_points: list) -> float:
+    """Calculate total elevation gain from route points"""
+    gain = 0.0
+    for i in range(1, len(route_points)):
+        prev_alt = route_points[i - 1].get('alt', 0) or 0
+        curr_alt = route_points[i].get('alt', 0) or 0
+        if curr_alt > prev_alt:
+            gain += (curr_alt - prev_alt)
+    return round(gain)
+
 # ─── Auth Routes ─────────────────────────────────────────
 @api_router.post("/auth/register")
 async def register(data: UserRegister):
