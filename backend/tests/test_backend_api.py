@@ -4,8 +4,17 @@ Tests: Health, Auth, Dashboard, Bikes, Trips, Hazards, Rider DNA, Group Rides, S
 """
 import pytest
 import os
+from pathlib import Path
+from dotenv import load_dotenv
+
+# Load frontend .env to get EXPO_PUBLIC_BACKEND_URL
+frontend_env = Path(__file__).parent.parent.parent / 'frontend' / '.env'
+if frontend_env.exists():
+    load_dotenv(frontend_env)
 
 BASE_URL = os.environ.get('EXPO_PUBLIC_BACKEND_URL', '').rstrip('/')
+if not BASE_URL:
+    raise RuntimeError("EXPO_PUBLIC_BACKEND_URL not found in environment")
 
 class TestHealth:
     """Health check endpoint"""
