@@ -147,7 +147,7 @@ class TestBikes:
 
 
 class TestTrips:
-    """Trip start/end flow"""
+    """Trip start/end flow with real-time GPS position updates"""
     
     def test_start_and_end_trip(self, demo_auth):
         client = demo_auth["client"]
@@ -185,6 +185,47 @@ class TestTrips:
         ended_trip = end_response.json()
         assert ended_trip["status"] == "completed"
         assert ended_trip["distance_km"] == trip_end["distance_km"]
+    
+    def test_update_trip_position_realtime(self, demo_auth):
+        """Test the new real-time GPS position update endpoint"""
+        client = demo_auth["client"]
+        
+        # Start a trip first
+        trip_start = {
+            "start_lat": 40.7128,
+            "start_lng": -74.0060
+        }
+        start_response = client.post(f"{BASE_URL}/api/trips/start", json=trip_start)
+        assert start_response.status_code == 200
+        trip = start_response.json()
+        trip_id = trip["id"]
+        
+        # Update position with real GPS data
+        position_data = {
+            "lat": 40.7150,
+            "lng": -74.0050,
+            "alt": 15.5,
+            "speed": 45.2,
+            "heading": 87.3
+        }
+        
+        position_response = client.post(f"{BASE_URL}/api/trips/{trip_id}/position", json=position_data)
+        assert position_response.status_code == 200
+        result = position_response.json()
+        assert result["status"] == "ok"
+        assert "points_recorded" in result
+        assert result["points_recorded"] >= 1
+        
+        # End the trip to cleanup
+        trip_end = {
+            "end_lat": 40.7150,
+            "end_lng": -74.0050,
+            "distance_km": 0.5,
+            "avg_speed_kmh": 45,
+            "max_speed_kmh": 50,
+            "elevation_gain": 0
+        }
+        client.post(f"{BASE_URL}/api/trips/{trip_id}/end", json=trip_end)
     
     def test_get_trips(self, demo_auth):
         client = demo_auth["client"]
