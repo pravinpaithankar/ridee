@@ -10,6 +10,7 @@ import { COLORS, SPACING, RADIUS } from '../src/constants/theme';
 
 export default function SOSScreen() {
   const router = useRouter();
+  const { location, getCurrentLocation } = useLocation();
   const [activeSOS, setActiveSOS] = useState<any>(null);
   const [sending, setSending] = useState(false);
   const pulseScale = useSharedValue(1);
@@ -32,14 +33,25 @@ export default function SOSScreen() {
     setSending(true);
     Vibration.vibrate([0, 200, 100, 200, 100, 200]);
     try {
+      // Get real GPS location for emergency
+      let lat = 0, lng = 0;
+      if (location) {
+        lat = location.latitude;
+        lng = location.longitude;
+      } else {
+        const loc = await getCurrentLocation();
+        if (loc) { lat = loc.latitude; lng = loc.longitude; }
+      }
+
       const sos = await api.triggerSOS({
-        lat: 40.7128,
-        lng: -74.0060,
+        lat,
+        lng,
         message: 'Emergency! I need immediate assistance!',
       });
       setActiveSOS(sos);
     } catch (e) {
       console.log(e);
+      Alert.alert('Error', 'Could not send SOS. Call emergency services directly.');
     } finally {
       setSending(false);
     }
